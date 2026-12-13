@@ -13,6 +13,7 @@ public class PointerScanResult {
         this.pointerLocations = pointerLocations;
     }
 
+    /** The inclusive range to scan, or null if rehydration produced no bytes. */
     public AddressRange getScanningRange() {
         return hydratedRange;
     }
