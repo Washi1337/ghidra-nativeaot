@@ -31,8 +31,8 @@ jobs:
           auth_token: ${{ secrets.GITHUB_TOKEN }}
           version: ${{ matrix.ghidra }}
 
-      - name: Build
-        run: gradle buildExtension
+      - name: Test and build
+        run: gradle test buildExtension
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
