@@ -168,7 +168,17 @@ public class NativeAotAnalyzer extends AbstractAnalyzer {
                 var rehydrator = new MetadataRehydratorNet80();
                 rehydrator.markupRehydrationCode(_markupRehydrationCode);
                 pointerScan = rehydrateData(program, section, rehydrator, monitor, log);
-                log.appendMsg(Constants.TAG, "Rehydrated " + pointerScan.getScanningRange());
+                var range = pointerScan.getScanningRange();
+                if (range == null) {
+                    log.appendMsg(Constants.TAG, "No metadata bytes were rehydrated.");
+                    return;
+                }
+                program.getSymbolTable().createLabel(
+                    range.getMinAddress(),
+                    Constants.HYDRATED_DATA_SYMBOL_NAME,
+                    SourceType.ANALYSIS
+                );
+                log.appendMsg(Constants.TAG, "Rehydrated " + range);
             } catch (Exception ex) {
                 throw new Exception("Rehydration failed.", ex);
             }
@@ -218,15 +228,7 @@ public class NativeAotAnalyzer extends AbstractAnalyzer {
 
         symbolTable.createLabel(start, Constants.DEHYDRATED_DATA_SYMBOL_NAME, SourceType.ANALYSIS);
 
-        var result = rehydrator.rehydrate(program, new AddressSet(start, end).getFirstRange(), monitor, log);
-
-        symbolTable.createLabel(
-            result.getScanningRange().getMinAddress(),
-            Constants.HYDRATED_DATA_SYMBOL_NAME,
-            SourceType.ANALYSIS
-        );
-
-        return result;
+        return rehydrator.rehydrate(program, new AddressSet(start, end).getFirstRange(), monitor, log);
     }
 
     private PointerScanResult scanForPointers(Program program, TaskMonitor monitor, MessageLog log) throws CancelledException {

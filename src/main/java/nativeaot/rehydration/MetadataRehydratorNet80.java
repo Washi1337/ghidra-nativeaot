@@ -10,7 +10,7 @@ import ghidra.app.util.bin.MemoryByteProvider;
 import ghidra.app.util.importer.MessageLog;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.address.AddressRange;
-import ghidra.program.model.address.AddressSet;
+import ghidra.program.model.address.AddressRangeImpl;
 import ghidra.program.model.address.AddressSpace;
 import ghidra.program.model.listing.CodeUnit;
 import ghidra.program.model.listing.CommentType;
@@ -112,7 +112,7 @@ public class MetadataRehydratorNet80 extends MetadataRehydrator {
             memory.setBytes(hydrationBase, hydrated.toByteArray());
             monitor.setProgress(monitor.getMaximum());
             
-            var finalRange = new AddressSet(hydrationBase, hydrationBase.add(hydrated.size())).getFirstRange();
+            var finalRange = hydrated.size() == 0 ? null : new AddressRangeImpl(hydrationBase, hydrated.size());
             
             return new PointerScanResult(
                 finalRange,
