@@ -15,10 +15,6 @@ public class SignatureReadyToRunLocator implements ReadyToRunLocator {
 
     public static final SignatureReadyToRunLocator instance = new SignatureReadyToRunLocator();
 
-    private static final byte EXPECTED_ENTRY_SIZE = 0x18;
-    private static final byte EXPECTED_ENTRY_TYPE = 0x01;
-    private static final byte EXPECTED_NUMBER_OF_SECTIONS_UPPER_BOUND = 0x50;
-
     @Override
     public Address[] locateModules(Program program, TaskMonitor monitor, MessageLog log) throws CancelledException {
         var result = new ArrayList<Address>();
@@ -63,20 +59,21 @@ public class SignatureReadyToRunLocator implements ReadyToRunLocator {
         return  result.toArray(new Address[0]);
     }
 
-    private static boolean isLikelyValidRtrHeader(Memory memory, Address address) throws MemoryAccessException {
+    static boolean isLikelyValidRtrHeader(Memory memory, Address address) throws MemoryAccessException {
         // Expected pattern:
         // dOff     Type      Expected Value          Description
         // +0x00    ddw       00525452h               Signature
         // +0x04    dw        ??                      MajorVersion
         // +0x06    dw        ??                      MinorVersion
         // +0x08    ddw       ??                      Flags
-        // +0x0c    dw        < 50h                   NumberOfSections
+        // +0x0c    dw        <= 50h                  NumberOfSections
         // +0x0e    db        18h                     EntrySize
         // +0x0f    db        1h                      EntryType
 
         return memory.getInt(address) == Constants.READY_TO_RUN_SIGNATURE
-                && memory.getByte(address.add(0x0C)) < EXPECTED_NUMBER_OF_SECTIONS_UPPER_BOUND
-                && memory.getByte(address.add(0x0E)) == EXPECTED_ENTRY_SIZE
-                && memory.getByte(address.add(0x0F)) == EXPECTED_ENTRY_TYPE;
+                && ReadyToRunDirectory.isSupportedLayout(
+                    Short.toUnsignedInt(memory.getShort(address.add(0x0C))),
+                    Byte.toUnsignedInt(memory.getByte(address.add(0x0E))),
+                    Byte.toUnsignedInt(memory.getByte(address.add(0x0F))));
     }
 }

@@ -17,7 +17,9 @@ import ghidra.util.exception.DuplicateNameException;
 import nativeaot.Constants;
 
 public class ReadyToRunDirectory implements StructConverter {
-    private static final byte EXPECTED_NUMBER_OF_SECTIONS_UPPER_BOUND = 0x50;
+    private static final int MAX_SECTION_COUNT = 0x50;
+    private static final int ENTRY_SIZE = 24;
+    private static final int ENTRY_TYPE = 1;
 
     private final short _majorVersion;
     private final short _minorVersion;
@@ -32,18 +34,23 @@ public class ReadyToRunDirectory implements StructConverter {
         _minorVersion = reader.readNextShort();
         _attributes = reader.readNextInt();
 
-        short sectionCount = reader.readNextShort();
-        byte entrySize = reader.readNextByte();
-        byte entryType = reader.readNextByte();
+        int sectionCount = reader.readNextUnsignedShort();
+        int entrySize = reader.readNextUnsignedByte();
+        int entryType = reader.readNextUnsignedByte();
 
-        if (sectionCount > EXPECTED_NUMBER_OF_SECTIONS_UPPER_BOUND) {
-            throw new IOException("Unexpected number of sections %d".formatted(sectionCount));
+        if (!isSupportedLayout(sectionCount, entrySize, entryType)) {
+            throw new IOException("Unsupported ReadyToRun section table (count %d, entry size %d, entry type %d)"
+                .formatted(sectionCount, entrySize, entryType));
         }
 
         _sections = new ReadyToRunSection[sectionCount];
         for (int i = 0; i < sectionCount; i++) {
             _sections[i] = new ReadyToRunSection(reader);
         }
+    }
+
+    static boolean isSupportedLayout(int sectionCount, int entrySize, int entryType) {
+        return sectionCount <= MAX_SECTION_COUNT && entrySize == ENTRY_SIZE && entryType == ENTRY_TYPE;
     }
 
     public static ReadyToRunDirectory readAtAddress(Program program, Address address) throws IOException {
