@@ -14,6 +14,7 @@ import ghidra.program.model.data.ArrayDataType;
 import ghidra.program.model.data.ByteDataType;
 import ghidra.program.model.data.Pointer64DataType;
 import ghidra.program.model.data.WideChar16DataType;
+import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Program;
 import ghidra.program.model.mem.MemoryAccessException;
 import ghidra.program.model.symbol.SourceType;
@@ -320,8 +321,9 @@ public class MethodTableCrawler {
                     function.setParentNamespace(currentMT.getGhidraClass());
                 }
 
-                // Set parent class.
-                function.setCallingConvention("__thiscall");
+                if (Function.UNKNOWN_CALLING_CONVENTION_STRING.equals(function.getCallingConventionName())) {
+                    function.setCallingConvention("__thiscall");
+                }
             }
         }
     }
